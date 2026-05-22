@@ -38,18 +38,25 @@ document.querySelectorAll('[class*=itemStyle___]')[2].click()
 document.querySelector('.positionNameText___2_S9J').innerText  // 返回职位名
 ```
 
-### Tab 切换（推荐/搜索/待处理投递等）
+### Tab 切换（推荐/AI招聘/搜索/待处理投递等）
 
 ```js
 // 列出所有 tab
 document.querySelectorAll('.tabContent___3rPz3')
-// index: 0=推荐, 1=搜索, 2=待处理投递, 3=跟进中, 4=我发起, 5=不合适, 6=职位访客, 7=员工推广
+// 2026-05-22 实测顺序：0=推荐, 1=AI招聘, 2=搜索, 3=待处理投递, 4=跟进中, 5=我发起, 6=不合适, 7=职位访客, 8=员工推广
 
-// 切换到搜索 tab
-document.querySelectorAll('.tabContent___3rPz3')[1].click()
+// 切换到搜索 tab —— 不要写死索引，用文本匹配更稳
+var tabs = document.querySelectorAll('.tabContent___3rPz3');
+for (var i=0; i<tabs.length; i++){
+  if (tabs[i].innerText.trim() === String.fromCharCode(25628,32034)){ // 搜索
+    tabs[i].click(); break;
+  }
+}
 ```
 
-**注意：** `.tabContent___3rPz3` 不能用 `/click` 接口（返回错误），必须用 eval 中的 `.click()`。
+**注意：**
+- `.tabContent___3rPz3` 不能用 `/click` 接口（返回错误），必须用 eval 中的 `.click()`
+- 脉脉 2026 年新增了「AI招聘」tab，把"搜索"从 index 1 挤到 index 2；后续可能继续变。**不要写死索引**，按 `innerText` 匹配中文名
 
 ### 搜索条件面板
 
@@ -200,6 +207,36 @@ for(var i=0;i<all.length;i++){
 
 **注意：** 年限条件不支持多选（选第二个会覆盖第一个），必须用自定义范围。
 
+### 关键词与「职位名称」筛选项的区别
+
+搜索 tab 有两个文本输入：
+
+| input 索引 | 用途 | placeholder | 中文输入 |
+|---|---|---|---|
+| `input[1]` | 顶部关键词框 | 「输入带双引号的完整词组…」 | CDP 写 ASCII 安全，写中文也不乱码（用 `String.fromCharCode` 拼） |
+| `input[3]`（需先展开「职位名称」筛选项才出现） | 按职位名缩窄 | 「请输入职位名称」 | 同上，写中文不乱码 |
+
+**实测结论（2026-05-22）：**
+- 单写 `IT`：命中"IT工程师/桌面运维/IT技术支持"，IT 经理岗匹配率低
+- 单写 `AI`：命中算法/AI产品经理，跑题
+- 组合 `IT经理 AI`：命中"IT背景+AI项目"候选人，PASS 率最高
+- **完全不填关键词，靠脉脉默认推荐**：对管理岗反而最准
+- 「职位名称: IT经理」是模糊拆词匹配，会把"IT"和"经理"分开命中，效果差
+
+### 搜索条件「清空」按钮的副作用
+
+搜索条件区右上角的「清空」按钮会**把选职位时自动预填的默认条件一起清掉**（城市、学历、工作年限）。
+
+恢复默认条件的最简方式：**重新在左上角职位下拉里选一遍该职位**，脉脉会重新预填。
+
+```js
+// 重选职位 → 自动恢复城市/学历/年限默认条件
+document.querySelector('.positionName___1YP3f').click()
+// 等 1s 后从下拉里点目标职位
+```
+
+不要试图手动重设这三项，城市选择器结构复杂、容易选错。
+
 ## 已知陷阱
 
 - `innerHTML.indexOf('中文')` 始终返回 -1，必须用 `innerText` 或 `String.fromCharCode()` 搜索中文
@@ -207,7 +244,11 @@ for(var i=0;i<all.length;i++){
 - 工作年限选项点击后面板立即收起，不能连续点多个选项（需重新展开）
 - 「立即沟通」按钮发送成功后候选人从列表消失，剩余按钮索引重新排列
 - 弹窗中职位会自动关联左上角当前选中的职位，打招呼前必须先选好职位
+- 「清空」按钮会把职位预填的城市/学历/年限一起清掉，要重选职位才能恢复
+- Tab 索引会随脉脉版本变化（2026 新增 AI招聘 tab 后已变过一次），按文本匹配而非索引
+- 候选人姓名 charCode 别凭印象拼，从 `document.body.innerText.indexOf(...)` 取实际值再用
 
 ## 更新记录
 
 - 2026-04-29：首次实际操作验证，记录所有已验证路径
+- 2026-05-22：tab 顺序更新（新增 AI招聘）；补「清空」副作用、关键词组合实测、职位名称 input[3] 可输中文

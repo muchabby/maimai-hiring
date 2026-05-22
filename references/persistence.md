@@ -3,10 +3,23 @@
 ## 存储位置
 
 ```
-C:/Users/os_lisy/.claude/projects/{project-hash}/maimai-hiring/
+{HOME}/.claude/projects/{project-hash}/maimai-hiring/
   candidates.json     — 候选人记录
   daily-stats.json    — 每日打招呼计数
   job-policies.json   — 各岗位筛选标准缓存
+```
+
+`{HOME}` 表示用户主目录，启动时自行探测：
+
+| 平台 | 命令 |
+|---|---|
+| bash / macOS / Linux | `echo $HOME` |
+| PowerShell (Windows) | `echo $env:USERPROFILE` |
+
+`{project-hash}` 由 Claude Code 自动管理；其他 agent 环境（codex 等）若没有 project-hash 概念，可使用固定子目录：
+
+```
+{HOME}/.claude/maimai-hiring/
 ```
 
 skill 启动时自动创建目录，用户无需手动操作。
@@ -72,7 +85,7 @@ skill 启动时自动创建目录，用户无需手动操作。
 与 leiting-hiring 共用同一份文件，路径：
 
 ```
-C:/Users/os_lisy/.claude/projects/{project-hash}/hiring/job-policies.json
+{HOME}/.claude/projects/{project-hash}/hiring/job-policies.json
 ```
 
 如果该文件存在，直接读取；不存在则在本地 maimai-hiring 目录下创建独立副本。
